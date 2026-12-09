@@ -1,26 +1,16 @@
 <!DOCTYPE html>
 <html lang="en" dir="ltr">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <head>
     <meta charset="utf-8">
-    <title></title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Carlton CSS frame editor</title>
     <style>
         :root {
-            --rows: 55;
-            --columns: 40;
-            --currentColor: #000000;
-            --color-0: #000000;
-            --color-1: #000000;
-            --color-2: #000000;
-            --color-3: #000000;
-            --color-4: #000000;
-            --color-5: #000000;
-            --color-6: #000000;
-            --color-7: #000000;
-            --color-8: #000000;
-            --color-9: #000000;
+            --tile: url("data:image/svg+xml,%3Csvg viewBox='0 0 15.812 18.636' xmlns='http://www.w3.org/2000/svg'%3E%3Cdefs%3E%3C/defs%3E%3Crect x='0.524' y='0.871' width='15.234' height='17.256' style='stroke-width: 0.029; fill: rgba(255, 255, 255, 0.494);'%3E%3C/rect%3E%3Cg transform='matrix(0.237414, 0, 0, 0.237414, -67.867891, -38.29963)'%3E%3Cdefs%3E%3C/defs%3E%3Cg transform='translate(955.56 120.41)'%3E%3Cpath d='M 29.103 161.653 L 29.252 239.815 L 95.704 239.124 L 95.706 161.32 L 29.103 161.653 Z M 55.919 187.566 L 67.169 187.566 C 70.648 187.566 73.45 190.368 73.45 193.848 L 73.45 209.879 C 73.45 213.358 70.648 216.16 67.169 216.16 L 55.919 216.16 C 52.439 216.16 49.638 213.358 49.638 209.879 L 49.638 193.848 C 49.638 190.368 52.439 187.566 55.919 187.566 Z' style='' transform='translate(-698.8 -120.41)'%3E%3C/path%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
         }
         * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+
         body {
             font-family: "Lexend", "Helvetica Neue", "Helvetica", sans-serif;
             margin: 0;
@@ -30,16 +20,10 @@
             flex-direction: column;
             align-items: center;
             justify-content: space-between;
-            background-color:#333;
+            background-color: #333;
             height: 100vh;
             width: 100vw;
             counter-reset: imgs;
-        }
-
-        header {
-            background-color: #999;
-            color: #eee;
-            height: 0vh;
         }
 
         main {
@@ -49,167 +33,115 @@
             justify-content: center;
             width: 100vw;
         }
-        .frames {
-            width: 100vw;
-            height: 20vh;
-            overflow-x: auto;
-            padding:0;
-            margin:0;
-            display: flex;
-            justify-content: space-around;
-        }
+
+        /* fixed-width side columns: a changing status message must never nudge the canvas */
+        .tools { width: 6rem; flex: none; }
+
+        /* ---- drawing canvas ---- */
         #editor {
-            border-collapse: collapse;
+            height: 75vh;
+            background-color: #888;
+            cursor: crosshair;
+            touch-action: none;
         }
-        #editor .pixel {
-            width: calc(75vh / 55);
-        }
-        #editor td {
-            outline: 1px solid #fff3;
-        }
+
+        /* ---- footer: rolling tiles + frame strip ---- */
         footer {
             background-color: #ccc;
             color: #eee;
             height: 22vh;
+            width: 100vw;
             position: relative;
-            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 15.812 18.636' xmlns='http://www.w3.org/2000/svg'%3E%3Cdefs%3E%3C/defs%3E%3Crect x='0.524' y='0.871' width='15.234' height='17.256' style='stroke-width: 0.029; fill: rgba(255, 255, 255, 0.494);'%3E%3C/rect%3E%3Cg transform='matrix(0.237414, 0, 0, 0.237414, -67.867891, -38.29963)'%3E%3Cdefs%3E%3C/defs%3E%3Cg transform='translate(955.56 120.41)'%3E%3Cpath d='M 29.103 161.653 L 29.252 239.815 L 95.704 239.124 L 95.706 161.32 L 29.103 161.653 Z M 55.919 187.566 L 67.169 187.566 C 70.648 187.566 73.45 190.368 73.45 193.848 L 73.45 209.879 C 73.45 213.358 70.648 216.16 67.169 216.16 L 55.919 216.16 C 52.439 216.16 49.638 213.358 49.638 209.879 L 49.638 193.848 C 49.638 190.368 52.439 187.566 55.919 187.566 Z' style='' transform='translate(-698.8 -120.41)'%3E%3C/path%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            background-image: var(--tile);
             background-size: 15px 18px;
             background-repeat: repeat-x;
             background-position-y: bottom;
             background-position-x: 6px;
         }
-        footer.running {
-            animation: rollingTop 250ms steps(10, start) infinite;
-        }
-
         footer:before {
             content: " ";
             position: absolute;
             top: -18px;
             height: 18px;
             width: 100vw;
-            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 15.812 18.636' xmlns='http://www.w3.org/2000/svg'%3E%3Cdefs%3E%3C/defs%3E%3Crect x='0.524' y='0.871' width='15.234' height='17.256' style='stroke-width: 0.029; fill: rgba(255, 255, 255, 0.494);'%3E%3C/rect%3E%3Cg transform='matrix(0.237414, 0, 0, 0.237414, -67.867891, -38.29963)'%3E%3Cdefs%3E%3C/defs%3E%3Cg transform='translate(955.56 120.41)'%3E%3Cpath d='M 29.103 161.653 L 29.252 239.815 L 95.704 239.124 L 95.706 161.32 L 29.103 161.653 Z M 55.919 187.566 L 67.169 187.566 C 70.648 187.566 73.45 190.368 73.45 193.848 L 73.45 209.879 C 73.45 213.358 70.648 216.16 67.169 216.16 L 55.919 216.16 C 52.439 216.16 49.638 213.358 49.638 209.879 L 49.638 193.848 C 49.638 190.368 52.439 187.566 55.919 187.566 Z' style='' transform='translate(-698.8 -120.41)'%3E%3C/path%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            background-image: var(--tile);
             background-size: 15px 18px;
             background-repeat: repeat-x;
             background-position-x: 6px;
         }
-        footer.running:before {
-            animation: rolling 250ms steps(19, start) infinite;
-        }
+        footer.running { animation: rollingTop 250ms steps(10, start) infinite; }
+        footer.running:before { animation: rolling 250ms steps(19, start) infinite; }
+        @keyframes rolling    { to { background-position-x: 36px; } }
+        @keyframes rollingTop { to { background-position-x: 36px; } }
+
         .frames {
+            width: 100vw;
+            height: 20vh;
+            overflow-x: auto;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            justify-content: space-around;
+            list-style: none;
             background-color: #000;
         }
-        li {
+        li.image-frame {
             display: flex;
             flex-direction: row;
             white-space: nowrap;
-        }
-        .pixel {
-            display: inline-block;
-            height: calc(75vh / 55);
-            width: calc(75vh / 55);
-            padding: 0;
-            margin: 0;
-            border-right: 1px solid #0009;
-            border-bottom: 1px solid #0009;
-        }
-        table.img {
-            border-collapse: collapse;
-        }
-        table.img td {
-            padding: 0;
-            margin: 0;
-        }
-        .tinypixel {
-            display: flex;
-            height: 1px;
-            width: 1px;
-        }
-        .preview > div {
-            height: 1px;
-            width: 1px;
-            display: inline-block;
-            padding: 0;
-            margin: 0;
-        }
-        .row {
-            height: calc(80vh / 55);
-        }
-        #editor {
-            background-color: #fff6;
-            display: grid;
-            grid-template-columns: repeat(var(--columns), 1fr);
-            grid-gap: 0;
-            cursor: none;
-        }
-        li.image-frame {
             background: #fff6;
             height: 19vh;
+            border-radius: 0.25em;
         }
-        img.image-frame {
-            width: 80px;
-            margin: 0.5rem;
-            list-style: none;
-            margin:0;
-            padding:0;
-        }
-        input#bg {
-            height: 2rem;
-            width: 2rem;
-            block-size: 3rem;
-            padding: 0;
-            outline: 0;
-            border: 0;
+        li.image-frame::before {
+            counter-increment: imgs;
+            content: counter(imgs) ".";
+            color: #fff9;
+            font-size: 10px;
             position: relative;
-            left: -30%;
-            top: 1rem;
+            left: -1em;
         }
-        #palette {
-            width: 5rem;
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            border: 2px outset #aaa;
-            background-color: #666;
-            padding: 5px 0;
+        canvas.thumb {
+            width: 80px;
+            height: 110px;
+            margin: 0;
+            cursor: pointer;
         }
-        .palette-color {
-            width: 2rem;
-            height: 2rem;
-            border: 1px solid #fff6;
+        canvas.thumb:hover    { outline: 1px solid #9cf; outline-offset: -1px; }
+        canvas.thumb.selected { outline: 2px solid #09c; outline-offset: -2px; }
+
+        /* ---- toolbars ---- */
+        .toolbar {
+            background-color: #aaa;
             display: flex;
             flex-direction: column;
+            justify-content: flex-start;
             align-items: center;
-            justify-content: center;
-            background-color: #ccc;
-            padding:0;
-            border-right: 1px solid #0009;
-            border-bottom: 1px solid #0009;
+            overflow: hidden;
+            transition: all 125ms linear;
+            border-top: 1px solid #fff6;
+            border-bottom: 1px solid #0006;
+            margin-bottom: 1px;
+        }
+        .toolbar.hide { height: 13px !important; }
+        #tools-colors  { height: 283px; }
+        #tools-actions { height: 120px; }
+        #tools-brush   { height: 86px; }
+        #tools-preview { height: 160px; }
 
-        }
-        input[type="color"] {
-            border: 0px;
-            height: 2rem;
-            width: 2rem;
-            padding: 0;
-        }
-        .palette-color a {
-            text-decoration: none;
-            color: #fff;
-            text-shadow: -1px -1px 1px #0007;
-        }
         .toolbar-titlebar {
             height: 13px;
+            flex: none;
             background-color: #06b;
             color: #fff;
             font-size: 10px;
             width: 100%;
             position: relative;
+            cursor: pointer;
+            user-select: none;
         }
         .toolbar-titlebar:before {
             content: " ";
-            background: #fff;
-            /* background: radial-gradient(circle, rgba(183,255,192,1) 0%, rgba(26,205,32,1) 30%, rgba(51,146,54,1) 66%, rgba(37,83,40,1) 100%); */
             background: radial-gradient(circle, rgba(183,240,255,1) 0%, rgba(0,172,255,1) 42%, rgba(51,94,146,1) 82%, rgba(37,62,83,1) 100%);
             border-radius: 50%;
             height: 7px;
@@ -223,41 +155,103 @@
         .toolbar-titlebar:after {
             position: absolute;
             right: 2px;
-            transform: scaleY(0.75);
             display: inline-block;
             content: "▼";
             transition: all 125ms linear;
             transform: rotate(0deg);
         }
-        .toolbar.hide .toolbar-titlebar:after {
-            transform: rotate(-90deg);
+        .toolbar.hide .toolbar-titlebar:after { transform: rotate(-90deg); }
 
+        .toolbar .tool-btn {
+            width: 1.25em;
+            height: 1.4em;
+            padding: 0;
+            line-height: 1;
+            background-color: #ccc;
+            border: 1px solid #0000;
+            transition: all 150ms linear;
+            transform: scale(1);
         }
-        .toolbar {
-            background-color: #aaa;
+        .toolbar .tool-btn:hover {
+            background-color: #ddd;
+            border: 1px solid #000f;
+            transform: scale(1.1);
         }
-        img.image-frame:hover {
-            border: 1px solid #9cf;
+        #action-open, #action-save {
+            background-color: #ccc0;
+            background-repeat: no-repeat;
+            background-position: center;
+            width: 1.5em;
+            height: 1.5em;
         }
-        .color-button {
-            border: 0px;
-            height: 3rem;
+        #action-open { background-image: url("data:image/svg+xml,%3C%3Fxml version='1.0' encoding='utf-8'%3F%3E%3C!-- Uploaded to: SVG Repo, www.svgrepo.com, Generator: SVG Repo Mixer Tools --%3E%3Csvg fill='%23000000' width='800px' height='800px' viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' d='M178.0832,1.42108547e-14 L232.0416,42.6666667 L384,42.6666667 L384,106.626 L73.9840567,106.626565 L1.337,341.333 L-2.13162821e-14,341.333333 L-2.13162821e-14,1.42108547e-14 L178.0832,1.42108547e-14 Z M105.447376,149.287746 L436.204,149.292 L377.916587,341.333333 L46,341.333 L105.447376,149.287746 Z' transform='translate(42.667 85.333)'/%3E%3C/svg%3E"); background-size: 18px; }
+        #action-save { background-image: url("data:image/svg+xml,%3C%3Fxml version='1.0' encoding='iso-8859-1'%3F%3E%3C!-- Uploaded to: SVG Repo, www.svgrepo.com, Generator: SVG Repo Mixer Tools --%3E%3C!DOCTYPE svg PUBLIC '-//W3C//DTD SVG 1.1//EN' 'http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd'%3E%3Csvg fill='%23000000' version='1.1' id='Capa_1' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='800px' height='800px' viewBox='0 0 353.073 353.073' xml:space='preserve'%3E%3Cg%3E%3Cpath d='M340.969,0H12.105C5.423,0,0,5.423,0,12.105v328.863c0,6.68,5.423,12.105,12.105,12.105h328.864 c6.679,0,12.104-5.426,12.104-12.105V12.105C353.073,5.423,347.647,0,340.969,0z M67.589,18.164h217.895v101.884H67.589V18.164z M296.082,327.35H57.003V176.537h239.079V327.35z M223.953,33.295h30.269v72.638h-30.269V33.295z M274.135,213.863H78.938v-12.105 h195.197V213.863z M274.135,256.231H78.938v-12.105h195.197V256.231z M274.135,297.087H78.938v-12.105h195.197V297.087z'/%3E%3C/g%3E%3C/svg%3E"); background-size: 14px; }
+        #actions { margin-top: 4px; }
+        #status {
+            font-size: 10px;
+            line-height: 1.2;
+            padding: 3px 4px;
+            text-align: center;
+            color: #222;
+        }
+        #status.dirty { color: #900; }
+
+        /* ---- palette ---- */
+        #palette {
+            width: 5rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-content: flex-start;
+            border: 2px outset #aaa;
+            background-color: #666;
+            padding: 5px 0;
+            flex: 1;
+        }
+        .swatch {
+            position: relative;
             width: 2rem;
+            height: 2rem;
+            padding: 0;
+            margin: 0;
+            border: 1px solid #fff6;
+            border-right: 1px solid #0009;
+            border-bottom: 1px solid #0009;
+            background-color: #ccc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: #fff;
+            text-shadow: -1px -1px 1px #0007;
+        }
+        .swatch.eraser {
+            background: repeating-conic-gradient(#fff 0% 25%, #bbb 0% 50%) 0 0 / 10px 10px;
+        }
+        .swatch.add { background-color: transparent; }
+        .swatch.add input {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
         }
         .selected-color {
             outline: 2px dotted #ff0;
             outline-offset: -5px;
         }
-        #editor div.pixel:hover {
-            background: var(--currentColor) !important;
-        }
-        label.color-button {
-            display: inline-block;
-            height: 3rem;
-            width: 2rem;
-            text-align: center;
-            position: relative;
-            padding-top: 0.25rem;
+
+        /* ---- brush ---- */
+        #brushSizePreviewWrap {
+            display: flex;
+            height: 32px;
+            width: 32px;
+            flex: none;
+            border: 1px solid #000;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
         }
         #brushSizePreview {
             display: inline-block;
@@ -265,91 +259,16 @@
             width: 2px;
             background: #000;
         }
-        .toolbar {
-            display: flex;
-            flex-direction: column;
-            justify-content: flex-start;
-            align-items: center;
-            overflow: hidden;
-            transition: all 125ms linear;
-        }
-        .toolbar.hide {
-            height: 13px !important;
-        }
-        #brushSizePreviewWrap {
-            display: flex;
-            height: 32px;
-            width: 32px;
-            border: 1px solid #000;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
+        input[type="number"] { text-align: center; }
 
-        }
-        .pixel.brush { 
-            background-color: var(--currentColor) !important;
-        }
-        input[type="number"] {
-            text-align: center;
-        }
-        .image-frame::before {
-            counter-increment: imgs;
-            content: counter(imgs) ".";
-            color: #fff9;
-            font-size: 10px;
-            position: relative;
-            left: -1em;
-            
-        }
-        li.image-frame {
-            border-radius: 0.25em;
-        }
-        img.image-frame.selected {
-            border: 2px solid #09c;
-        }
-        #controls {
-            text-align: center;
-        }
-        #controls > button {
-            width: 1.25em;
-            padding:0;
-            height: 1.4em;
-            line-height: 1;
-            background: #ccc;
-            border: 0;
-            transition: all 150ms linear;
-            transform: scale(1);
-        }
-        #controls > button:hover {
-            background: #ddd;
-            transform: scale(1.1);
-        }
-        #controls label {
-            font-size: 10px;
-        }
+        /* ---- preview ---- */
+        #preview { width: 80px; height: 110px; flex: none; }
+        #controls { text-align: center; }
+        #controls label { font-size: 10px; }
         #controls input[type="number"] {
             width: 4em;
             font-size: 10px;
             text-align: right;
-        }
-        #tools-colors {
-            height: 283px;
-        }
-        #tools-preview {
-            height: 160px;
-        }
-        #colors {
-            height: 86px;
-        }
-        @keyframes rolling {
-            to {
-                background-position-x: 36px;
-            }
-        }
-        @keyframes rollingTop {
-            to {
-                background-position-x: 36px;
-            }
         }
     </style>
 </head>
@@ -360,432 +279,462 @@
             <div class="toolbar-titlebar">Colors</div>
             <div id="palette"></div>
         </div>
+        <div id="tools-actions" class="toolbar">
+            <div class="toolbar-titlebar">Actions</div>
+            <div id="actions">
+                <button id="action-save" class="tool-btn" data-action="save" title="Save: download an updated style.css">&nbsp;</button><button id="action-open" class="tool-btn" data-action="open" title="Open a CSS file">&nbsp;</button>
+                <input type="file" id="file-open" accept=".css,text/css" hidden>
+            </div>
+            <div id="status">loading…</div>
+        </div>
+    </div>
+
+    <canvas id="editor"></canvas>
+
+    <div class="tools">
+        <div id="tools-brush" class="toolbar">
+            <div class="toolbar-titlebar">Brush</div>
+            <div id="brushSizePreviewWrap"><div id="brushSizePreview"></div></div>
+            <input type="number" min="1" max="15" id="brush-size" value="1">
+            <input type="range" min="1" max="15" id="brush-range" value="1" style="width:4rem">
+        </div>
         <div id="tools-preview" class="toolbar">
             <div class="toolbar-titlebar">Preview</div>
-                <img id="previewImg" width="80" height="110" >
+            <canvas id="preview"></canvas>
             <div id="controls">
-                <button onclick="app.animate('first'); return false;">&#x23EE;&#xFE0E;</button><button onclick="app.animate('prev'); return false;">&#x23EA;&#xFE0E;</button><button id="play-button" onclick="app.animate('play'); return false;">&#x23F5;&#xFE0E;</button><button id="pause-button" style="display:none;" onclick="app.animate('pause'); return false;">&#x23F8;&#xFE0E;</button><button onclick="app.animate('next'); return false;">&#x23E9;&#xFE0E;</button><button onclick="app.animate('last'); return false;">&#x23ED;&#xFE0E;</button><br>
-                <label for="rate">delay</label> <input type="number" step="10" min="0" id="rate" value="100" oninput="app.state.frameRate=this.value">
+                <button class="tool-btn" data-action="first" title="First frame">&#x23EE;&#xFE0E;</button><button class="tool-btn" data-action="prev" title="Previous frame (←)">&#x23EA;&#xFE0E;</button><button class="tool-btn" id="play-button" data-action="play" title="Play (space)">&#x23F5;&#xFE0E;</button><button class="tool-btn" id="pause-button" data-action="pause" title="Pause (space)" hidden>&#x23F8;&#xFE0E;</button><button class="tool-btn" data-action="next" title="Next frame (→)">&#x23E9;&#xFE0E;</button><button class="tool-btn" data-action="last" title="Last frame">&#x23ED;&#xFE0E;</button><br>
+                <label for="rate">delay</label> <input type="number" step="10" min="10" id="rate" value="100">
             </div>
         </div>
- 
-    </div>
-    <div id="editor"></div>
-    <div id="colors" class="toolbar">
-        <div class="toolbar-titlebar">Brush</div>
-        <div id="brushSizePreviewWrap">
-            <div id="brushSizePreview"></div>
-        </div>
-        <input type="number" min="1" max="15" id="brush-size" oninput="app.changeBrushSize(this.value)" value="1" /> 
-        <input value="1" style="width:4rem" type="range" min='1' max='15' id="brush-range" name="brush-range" oninput="app.changeBrushSize(this.value)" />
     </div>
 </main>
 <footer><ul class="frames"></ul></footer>
+
+<script src="shadow-css.js"></script>
 <script>
-(function() {
-    const $ = str => document.querySelector(str);
-    const $$ = str => document.querySelectorAll(str);
+(function () {
+    'use strict';
 
-    const app = {
-        data: {},
-        state: {
-            frameRate: 100,
-            brushSize: 1,
-            height: 55,
-            width: 40,
-            loaded: false
-        },
-        frame: [],
-        frames: [],
-        images: [],
-        init() {
-            let rect = $("main").getBoundingClientRect();
-            let pixelW = pixelH = rect.height / 54;
-            
-            $("#editor").addEventListener("mousedown", app.mouseDown);
-            $("#editor").addEventListener("mouseover", app.mouseOver);
-            
-            document.addEventListener("keydown", app.keyDown);
-            document.addEventListener("contextmenu", evt => { evt.preventDefault() } );
-            $$(".toolbar-titlebar").forEach(el=>{ el.addEventListener("click", function(evt) {
-                let con = evt.target.closest(".toolbar");
-                con.classList.toggle("hide");
-            })});
-            fetch("style.css").then(r=>r.text()).then(data=>{
-                let lines = data.split(/\n/);
-                let m, currentFrame=0, parts;
-                for (let i=0; i<lines.length; i++) {
-                    if (m = lines[i].match(/^.dance-animation--dancer(\d+)/)) {
-                        currentFrame = m[1];
-                    }
-                    if (m = lines[i].match(/box\-shadow:\s(.+?);/)) {
-                        parts = m[1].split(/,\s*/);
+    const { W, H, TRANSPARENT, parseCss, replaceFrames } = ShadowCss;
+    const CELL = 16;            // editor canvas pixels per art pixel
+    const THUMB = 2;            // thumbnail / preview canvas pixels per art pixel
+    const PALETTE_SLOTS = 16;
+    const CSS_URL = 'style.css';
 
-                        if (parts) {
-                            let frame = []
-                            let colors = [];
-                            for (let j=0; j<parts.length; j++) {
-                                //console.log(parts);
-                                let p = parts[j].split(/\s/);
-                                let x = parseInt(p[0].replace(/\D/g, '')) / 10;
-                                let y = parseInt(p[1].replace(/\D/g, '')) / 10;
-                                let c = p[2];
-                                colors[c] = c;
-                                //console.log(`c: ${p[0]} x: ${x} y: ${y}`);
+    const $ = sel => document.querySelector(sel);
+    const $$ = sel => document.querySelectorAll(sel);
 
-                                let px = {
-                                    x: x,
-                                    y: y,
-                                    c: c
-                                }
-                                if (!frame[y-1]) frame[y-1] = [];
-                                frame[y-1][x-1] = px;
-                            }
-                            app.frames[currentFrame] = frame;
-                            app.palette = Object.keys(colors);
-                            app.renderPalette(app.palette);
-                        }
-                    }
-                }
-                console.dir(app.frames);
-                app.frames.shift();
-                app.currentFrame = 0;
-                app.renderFrames();
-                app.selectFrame(0);
-                
-            });
-            
-            app.state.loaded = true;
-            
-        },
-        play() {
-            if (app.state.playing) {
-                app.state.playFrame++;
-                if (app.state.playFrame >= app.frames.length) {
-                    app.state.playFrame = 0;
-                }
-                $("#editor").innerHTML = app.renderEditor(app.frames[app.state.playFrame]);
-                $("#previewImg").src = $(`#frame-${app.state.playFrame}`).src;
-                $$("img.selected").forEach(el => { el.classList.remove("selected") });
-                $(`#frame-${app.state.playFrame}`).classList.add("selected");
+    const editor = $('#editor');
+    const ectx = editor.getContext('2d');
+    editor.width = W * CELL;
+    editor.height = H * CELL;
 
-                app.state.timeout = setTimeout(function() { app.play(); }, app.state.frameRate);
-            }
+    const preview = $('#preview');
+    const pctx = preview.getContext('2d');
+    preview.width = W * THUMB;
+    preview.height = H * THUMB;
 
-        },
-        animate(action) {
-            switch(action) {
-                case "play":
-                    app.state.playing = true;
-                    app.state.playFrame = app.currentFrame;
-                    app.play();
-                    $("#play-button").style.display = "none";
-                    $("#pause-button").style.display = "inline-block";
+    // grid lines, built once
+    const gridLines = new Path2D();
+    for (let x = 0; x <= W; x++) { gridLines.moveTo(x * CELL + 0.5, 0); gridLines.lineTo(x * CELL + 0.5, H * CELL); }
+    for (let y = 0; y <= H; y++) { gridLines.moveTo(0, y * CELL + 0.5); gridLines.lineTo(W * CELL, y * CELL + 0.5); }
 
-                    break;
-                case "pause":
-                    app.state.playing = false;
-                    app.currentFrame = app.state.playFrame;
-                    $("#play-button").style.display = "inline-block";
-                    $("#pause-button").style.display = "none";
-                    break;
-                case "next":
-                    app.currentFrame++;
-                    break;
-                case "prev":
-                    app.currentFrame--;
-                    break;
-                case "first":
-                    app.currentFrame = 0;
-                    break;
-                case "last":
-                    app.currentFrame = app.frames.length - 1;
-                    break;
-            }
-
-            if (app.currentFrame >= app.frames.length) {
-                app.currentFrame = 0;
-            } else if (app.currentFrame < 0) {
-                app.currentFrame = app.frames.length - 1;
-            }
-            
-            app.selectFrame(app.currentFrame);        
-         },
-        mouseDown(evt) {
-            if (evt.target.classList.contains("pixel") && app.currentColor) {
-                let info = evt.target.dataset;
-                let newcolor = app.currentColor;
-                app.originalColor = app.currentColor;
-                
-                if (evt.button === 2) {
-                    newcolor = "transparent";
-                    app.currentColor = "transparent";
-                }
-                app.state.mousedown = app.currentColor;
-                app.frames[app.currentFrame][info.y][info.x].c = newcolor;
-                evt.target.style.backgroundColor = newcolor;
-                app.stroke(info.x, info.y);
-                app.renderPreview(app.currentFrame, app.frames[app.currentFrame], 'tinypixel');
-                document.addEventListener("mousemove", app.mouseMove);
-                document.addEventListener("mouseup", app.mouseUp);
-                evt.stopPropagation();
-                evt.preventDefault();
-                return false;
-            }
-        },
-        mouseMove(evt) {
-            if (evt.target.classList.contains("pixel") && app.state.mousedown) {
-                let info = evt.target.dataset;
-
-                app.frames[app.currentFrame][info.y][info.x].c = app.currentColor;
-                evt.target.style.backgroundColor = app.currentColor;
-                
-                if (app.state.brushSize > 1) {
-                    app.stroke(info.x, info.y, app.currentColor);
-                }
-                app.renderPreview(app.currentFrame, app.frames[app.currentFrame], 'tinypixel');
-            }
-        },
-        mouseUp(evt) {
-            app.state.lastPixel = [evt.x, evt.y];
-
-            document.removeEventListener("mousemove", app.mouseMove);
-            document.removeEventListener("mouseup", app.mouseUp);
-            if (app.originalColor) {
-                app.currentColor = app.originalColor;
-            }
-            app.state.mousedown = false;
-            evt.preventDefault();
-            evt.stopPropagation();
-            return false;
-        },
-        mouseOver(evt) {
-            let tgt = evt.target;
-                    
-            $$(".brush").forEach(el => el.classList.remove("brush"));
-
-            if (tgt.classList.contains("pixel") && app.currentColor) {
-                if (app.state.brushSize > 1) {
-                    let info = evt.target.dataset;
-                    
-                    for (let h=0; h < app.state.brushSize; h++) {
-                        for (let w=0; w < app.state.brushSize; w++) {
-                            $(`#pixel_${Math.min(app.state.height-1, parseInt(info.y) + h)}_${Math.min(app.state.width-1, parseInt(info.x) + w)}`).classList.add('brush');
-                        }
-                    }
+    function drawFrame(ctx, grid, cell) {
+        ctx.clearRect(0, 0, W * cell, H * cell);
+        for (let y = 0; y < H; y++) {
+            for (let x = 0; x < W; x++) {
+                const c = grid[y][x];
+                if (c !== TRANSPARENT) {
+                    ctx.fillStyle = c;
+                    ctx.fillRect(x * cell, y * cell, cell, cell);
                 }
             }
-        },
-        stroke(x, y, color) {
-            color = color ? color : app.currentColor;
-            for (let h=0; h < app.state.brushSize; h++) {
-                for (let w=0; w < app.state.brushSize; w++) {
-                    let newy = Math.min(app.state.height-1, parseInt(y) + h);
-                    let newx = Math.min(app.state.width-1, parseInt(x) + w);
-                    
-                    app.frames[app.currentFrame][newy][newx].c = color;
-
-                    let el = $(`#pixel_${newy}_${newx}`);
-                    el.style.backgroundColor = color;
-                    el.dataset.color = color;
-                }
-            }
- 
-        },
-        colorClick(evt) {
-            console.log("colorClick");
-            console.dir(evt);
-            return false;
-        },
-        renderPalette(pal) {
-            if (pal) {
-                let seen = {};
-                $("#palette").innerHTML = "";
-                let cnt = 0;
-                for (const color of pal) {
-                    if (!seen[color]) {
-                        let el = document.createElement("div");
-                        el.dataset.color = color;
-                        el.id = `color-${color.replace(/\W/g,'')}`;
-                        el.className = 'palette-color';
-                        el.style.backgroundColor = color;
-                        el.title = color;
-                        el.innerHTML = `<button class="color-button" style="background-color: ${color}" id='#color-${cnt}}' onclick="app.selectColor(event, '${color}', this);return false;">`;
-                        $("#palette").append(el);
-                        ++cnt;
-                        seen[color] = color;
-                    }
-                }
-                app.palette = Object.keys(seen);
-                let therest = 16 - pal.length;
-
-                for (let i=0; i < therest; i++) {
-                        let el = document.createElement("div");
-                        el.dataset.color = "transparent";
-                        el.id = `color-${i + cnt}`;
-                        el.className = 'palette-color';
-                        el.style.backgroundColor = "transparent";
-                        el.title = "transparent";
-                        el.innerHTML = `<label class="color-button" > + <input type="color" id='#color-${i + cnt}' name="#color-${i + cnt}" oninput="app.previewColor(this.value, ${i + cnt})" onchange="app.addColor(this.value, ${i + cnt})" style="display:none"></label>`;
-                        $("#palette").append(el);
-                        app.palette.push("#000000");
-                }
-            }
-
-        },
-        renderFrames() {
-            let container = $(".frames");
-            let cnt = 0;
-            for (let frame of app.frames) {
-                if (frame) app.renderPreview(cnt, frame, 'tinypixel');
-                cnt++;
-            }
-        },
-        renderPreview(idx, img, h=2, w=2) {
-            let id = 'frame-' + idx;
-            let out = "";
-            const canvas = document.createElement("canvas");
-            const ctx = canvas.getContext("2d");
-            
-            canvas.setAttribute("height", 55 * 2);
-            canvas.setAttribute("width", 40 * w);
-            canvas.height = 110;
-            canvas.width = 80;
-
-            for (let y=0; y<img.length; y++) {
-
-                for (let x=0; x<img[y].length; x++) {
-                    ctx.fillStyle = img[y][x].c;
-                    ctx.fillRect(x * w, y * 2, w, 2);
-
-                }
-            }
-            
-            let newimgURL = canvas.toDataURL("image/png");
-            const newimg = new Image();
-            newimg.className = 'image-frame'
-            newimg.src = newimgURL;
-            newimg.id = id;
-            newimg.addEventListener("click", function(evt) {
-                let out = app.renderEditor(img);
-                $("#editor").innerHTML = out;
-                app.currentFrame = idx;
-                $$("img.selected").forEach(el => { el.classList.remove("selected") });
-                newimg.classList.add("selected");
-            });
-
-            app.images[id] = newimg;
-            
-            let newli = document.createElement("li");
-            newli.className = "image-frame";
-            newli.append(newimg);
-
-            if ($(`#${id}`)) {
-                $(`#${id}`).replaceWith(newimg); 
-            } else {
-                $(".frames").append(newli);
-            }
-        },
-        selectFrame(num) {
-            let img = app.frames[num];
-            let out = app.renderEditor(img);
-            $("#editor").innerHTML = out;
-            app.currentFrame = num;
-            $$("img.selected").forEach(el => { el.classList.remove("selected") });
-            $(`#frame-${num}`).classList.add("selected");
-            $("#previewImg").src = $(`#frame-${num}`).src;
-        },
-        renderEditor(img, pixelClass='pixel') {
-            let out = ""; // "<div class='img'>";
-            for (let y=0; y<img.length; y++) {
-                // out += "<div class='row'>";
-                for (let x=0; x<img[y].length; x++) {
-                    out += `<div id="pixel_${y}_${x}" data-color="${img[y][x].c}" data-x="${x}" data-y="${y}" class='${pixelClass}' style='background:${img[y][x].c};'></div>`;
-                }
-                // out += "</div>";
-            }
-            // out += "</div>";
-            return out;
-        },
-        fetch(url, callback) {
-            fetch(url).then(response=>response.json()).then(data=>{
-                app.data = data;
-                app.state.loaded = true;
-                if (callback && typeof(callback) === "function") {
-                    callback(data);
-                }
-            });
-        },
-        changeColor(evt, color, el) {
-
-        },
-        display(data, tgt) {
-            let out = "<table><thead><tr>";
-            const keys = Object.keys(data[0]);
-            if (keys) {
-                keys.forEach(key => {
-                    out += `<th>${key}</th>`;
-                });
-            }
-            out += "</tr></thead><tbody>";
-            data.forEach(item=>{
-                out += `<tr>`;
-                keys.forEach(key => {
-                    out += `<td>${item[i]}</td>`;
-                });
-                out += `</tr>`;
-            });
-            out += "</tbody></table>";
-
-            if (tgt) {
-                tgt.innerHTML = out;
-            }
-            return out;
-        },
-        selectColor(evt, color, who) {
-            $(".selected-color")?.classList.remove("selected-color");
-            who.classList.add("selected-color");
-            
-            let r = $(":root");
-            r.style.setProperty("--currentColor", color);
-            app.currentColor = color;
-        },
-        pickColor(evt, who) {
-            console.log(`pickColor`);
-            console.dir(evt);
-
-            let picker = document.createElement("input");
-            picker.type = "color";
-            picker.id = "picker";
-            picker.addEventListener("input", app.changeColor);
-
-            who.parentElement.appendChild(picker);
-            // app.currentColor = color;
-        },
-        previewColor(color, pnum) {
-            app.palette[pnum] = color;
-            $(`#color-${pnum}`).style.backgroundColor = color;
-        },
-        addColor(color, pnum) {
-            app.palette[pnum] = color;
-            let out = `<button class="color-button selected-color" style="background-color: ${color}" id="#color-${pnum}}" onclick="app.selectColor(event, '${color}', this);return false;"></button>`
-            $(`#color-${pnum}`).innerHTML = out;
-        },
-        changeBrushSize(size) {
-            if (size) {
-                $("#brush-size").value = size;
-                $("#brush-range").value = size;
-            }
-            $("#brushSizePreview").style.height = size * 2 + 'px';
-            $("#brushSizePreview").style.width = size * 2 + 'px';
-
-            app.state.brushSize = size;
         }
     }
+
+    const app = {
+        numbers: [],            // frame numbers as they appear in the css (dancer1, dancer2, ...)
+        frames: [],             // grid[y][x] colour strings, one per frame
+        thumbs: [],             // <canvas> per frame, in the strip at the bottom
+        palette: [],
+        color: '#000000',
+        sourceCss: '',          // the stylesheet we loaded; Save rewrites only its frame rules
+        current: 0,
+        brush: 1,
+        rate: 100,
+        playing: false,
+        timer: null,
+        hover: null,            // {x, y} under the pointer
+        stroke: null,           // {color, last} while painting
+        dirty: false,
+        queued: false,
+
+        // ---------- loading / saving ----------
+        load(css, label) {
+            const parsed = parseCss(css);
+            if (!parsed.frames.length) {
+                app.setStatus(`No dance frames found in ${label}`);
+                return false;
+            }
+            app.pause();
+            app.sourceCss = css;
+            app.numbers = parsed.numbers;
+            app.frames = parsed.frames;
+            app.palette = app.colorsByUse(parsed.frames);
+            if (!app.palette.length) app.palette.push('#000000');
+            app.color = app.palette[0];
+            app.renderPalette();
+            app.renderFrames();
+            app.selectFrame(0);
+            app.dirty = false;
+            app.setStatus(`${label}: ${app.frames.length} frames`);
+            return true;
+        },
+
+        save() {
+            if (!app.sourceCss) return app.setStatus('Nothing to save yet');
+            const css = replaceFrames(app.sourceCss, app.numbers, app.frames);
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([css], { type: 'text/css' }));
+            a.download = 'style.css';
+            document.body.append(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            app.sourceCss = css;
+            app.dirty = false;
+            app.setStatus(`Saved ${Math.round(css.length / 1024)}KB: replace style.css with the download`);
+        },
+
+        doAction(action) {
+            switch (action) {
+                case 'save': return app.save();
+                case 'open': return $('#file-open').click();
+                default:     return app.animate(action);
+            }
+        },
+
+        setStatus(text) {
+            const el = $('#status');
+            el.textContent = text + (app.dirty ? ' • unsaved changes' : '');
+            el.classList.toggle('dirty', app.dirty);
+        },
+
+        markDirty() {
+            if (!app.dirty) {
+                app.dirty = true;
+                app.setStatus('Edited');
+            }
+        },
+
+        // ---------- playback ----------
+        animate(action) {
+            if (action === 'play') return app.play();
+            if (action === 'pause') return app.pause();
+            const n = app.frames.length;
+            if (!n) return;
+            let i = app.current;
+            if (action === 'next') i = (i + 1) % n;
+            else if (action === 'prev') i = (i - 1 + n) % n;
+            else if (action === 'first') i = 0;
+            else if (action === 'last') i = n - 1;
+            app.selectFrame(i);
+        },
+
+        play() {
+            if (app.playing || app.frames.length < 2) return;
+            app.setPlaying(true);
+            const tick = () => {
+                app.timer = setTimeout(() => {
+                    app.selectFrame((app.current + 1) % app.frames.length);
+                    tick();
+                }, app.rate);
+            };
+            tick();
+        },
+
+        pause() {
+            if (!app.playing) return;
+            clearTimeout(app.timer);
+            app.setPlaying(false);
+        },
+
+        setPlaying(on) {
+            app.playing = on;
+            app.stroke = null;
+            $('footer').classList.toggle('running', on);
+            $('#play-button').hidden = on;
+            $('#pause-button').hidden = !on;
+            app.invalidate();
+        },
+
+        // ---------- frames ----------
+        selectFrame(i) {
+            app.current = i;
+            app.thumbs.forEach((t, n) => t.classList.toggle('selected', n === i));
+            app.thumbs[i]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            app.invalidate();
+        },
+
+        renderFrames() {
+            const list = $('.frames');
+            list.textContent = '';
+            app.thumbs = app.frames.map((grid, i) => {
+                const canvas = document.createElement('canvas');
+                canvas.className = 'thumb';
+                canvas.width = W * THUMB;
+                canvas.height = H * THUMB;
+                canvas.addEventListener('click', () => app.selectFrame(i));
+                drawFrame(canvas.getContext('2d'), grid, THUMB);
+                const li = document.createElement('li');
+                li.className = 'image-frame';
+                li.append(canvas);
+                list.append(li);
+                return canvas;
+            });
+        },
+
+        // ---------- drawing ----------
+        invalidate() {
+            if (app.queued) return;
+            app.queued = true;
+            requestAnimationFrame(app.render);
+        },
+
+        render() {
+            app.queued = false;
+            const grid = app.frames[app.current];
+            if (!grid) {
+                ectx.clearRect(0, 0, editor.width, editor.height);
+                return;
+            }
+            drawFrame(ectx, grid, CELL);
+            ectx.strokeStyle = 'rgba(255,255,255,0.2)';
+            ectx.lineWidth = 1;
+            ectx.stroke(gridLines);
+
+            if (app.hover && !app.playing) {
+                const erase = app.color === TRANSPARENT;
+                ectx.fillStyle = app.color;
+                ectx.strokeStyle = '#fff';
+                ectx.globalAlpha = 0.6;
+                for (let dy = 0; dy < app.brush; dy++) {
+                    for (let dx = 0; dx < app.brush; dx++) {
+                        const x = app.hover.x + dx, y = app.hover.y + dy;
+                        if (x >= W || y >= H) continue;
+                        if (erase) ectx.strokeRect(x * CELL + 2.5, y * CELL + 2.5, CELL - 5, CELL - 5);
+                        else ectx.fillRect(x * CELL, y * CELL, CELL, CELL);
+                    }
+                }
+                ectx.globalAlpha = 1;
+            }
+
+            drawFrame(pctx, grid, THUMB);
+            const thumb = app.thumbs[app.current];
+            if (thumb) drawFrame(thumb.getContext('2d'), grid, THUMB);
+        },
+
+        // art-pixel under a pointer event; null when outside unless `clamp`
+        cellAt(evt, clamp) {
+            const r = editor.getBoundingClientRect();
+            let x = Math.floor((evt.clientX - r.left) / r.width * W);
+            let y = Math.floor((evt.clientY - r.top) / r.height * H);
+            const inside = x >= 0 && x < W && y >= 0 && y < H;
+            if (!inside && !clamp) return null;
+            return { x: Math.min(W - 1, Math.max(0, x)), y: Math.min(H - 1, Math.max(0, y)) };
+        },
+
+        // paint a brush-sized square with its top-left at (x, y), clipped to the canvas
+        stamp(x, y, color) {
+            const grid = app.frames[app.current];
+            for (let dy = 0; dy < app.brush && y + dy < H; dy++) {
+                for (let dx = 0; dx < app.brush && x + dx < W; dx++) {
+                    grid[y + dy][x + dx] = color;
+                }
+            }
+        },
+
+        // stamp along a straight line so fast drags don't leave gaps
+        line(a, b, color) {
+            let x = a.x, y = a.y;
+            const dx = Math.abs(b.x - x), dy = -Math.abs(b.y - y);
+            const sx = x < b.x ? 1 : -1, sy = y < b.y ? 1 : -1;
+            let err = dx + dy;
+            for (;;) {
+                app.stamp(x, y, color);
+                if (x === b.x && y === b.y) break;
+                const e2 = 2 * err;
+                if (e2 >= dy) { err += dy; x += sx; }
+                if (e2 <= dx) { err += dx; y += sy; }
+            }
+        },
+
+        pointerDown(evt) {
+            if (app.playing || (evt.button !== 0 && evt.button !== 2)) return;
+            const cell = app.cellAt(evt);
+            if (!cell) return;
+            evt.preventDefault();
+            editor.setPointerCapture(evt.pointerId);
+            // right button always erases, without changing the selected colour
+            app.stroke = { color: evt.button === 2 ? TRANSPARENT : app.color, last: cell };
+            app.line(cell, cell, app.stroke.color);
+            app.hover = cell;
+            app.markDirty();
+            app.invalidate();
+        },
+
+        pointerMove(evt) {
+            if (app.playing) return;
+            app.hover = app.cellAt(evt, !!app.stroke);
+            if (app.stroke && app.hover) {
+                app.line(app.stroke.last, app.hover, app.stroke.color);
+                app.stroke.last = app.hover;
+            }
+            app.invalidate();
+        },
+
+        pointerUp() {
+            app.stroke = null;
+        },
+
+        pointerLeave() {
+            app.hover = null;
+            app.invalidate();
+        },
+
+        // ---------- palette ----------
+        colorsByUse(frames) {
+            const counts = new Map();
+            frames.forEach(grid => grid.forEach(row => row.forEach(c => {
+                if (c !== TRANSPARENT) counts.set(c, (counts.get(c) || 0) + 1);
+            })));
+            return [...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a));
+        },
+
+        renderPalette() {
+            const pal = $('#palette');
+            pal.textContent = '';
+            [TRANSPARENT, ...app.palette].forEach(color => {
+                const b = document.createElement('button');
+                b.className = 'swatch' + (color === TRANSPARENT ? ' eraser' : '');
+                b.dataset.color = color;
+                b.title = color === TRANSPARENT ? 'Eraser (right-click always erases)' : color;
+                if (color !== TRANSPARENT) b.style.backgroundColor = color;
+                pal.append(b);
+            });
+            for (let i = app.palette.length + 1; i < PALETTE_SLOTS; i++) {
+                const label = document.createElement('label');
+                label.className = 'swatch add';
+                label.title = 'Add a colour';
+                label.innerHTML = '+<input type="color" value="#808080">';
+                pal.append(label);
+            }
+            app.markSelectedColor();
+        },
+
+        markSelectedColor() {
+            $$('.swatch[data-color]').forEach(el => {
+                el.classList.toggle('selected-color', el.dataset.color === app.color);
+            });
+        },
+
+        selectColor(color) {
+            app.color = color;
+            app.markSelectedColor();
+            app.invalidate();
+        },
+
+        addColor(color) {
+            color = color.toLowerCase();
+            if (!app.palette.includes(color)) app.palette.push(color);
+            app.renderPalette();
+            app.selectColor(color);
+        },
+
+        // ---------- brush ----------
+        changeBrushSize(size) {
+            size = Math.min(15, Math.max(1, parseInt(size, 10) || 1));
+            app.brush = size;
+            $('#brush-size').value = size;
+            $('#brush-range').value = size;
+            $('#brushSizePreview').style.width = $('#brushSizePreview').style.height = size * 2 + 'px';
+            app.invalidate();
+        },
+
+        // ---------- input wiring ----------
+        keyDown(evt) {
+            if (evt.target.closest('input, textarea') || evt.ctrlKey || evt.metaKey || evt.altKey) return;
+            switch (evt.key) {
+                case 'ArrowLeft':  app.animate('prev'); break;
+                case 'ArrowRight': app.animate('next'); break;
+                case ' ':          app.animate(app.playing ? 'pause' : 'play'); break;
+                case '[':          app.changeBrushSize(app.brush - 1); break;
+                case ']':          app.changeBrushSize(app.brush + 1); break;
+                default: return;
+            }
+            evt.preventDefault();
+        },
+
+        init() {
+            editor.addEventListener('pointerdown', app.pointerDown);
+            editor.addEventListener('pointermove', app.pointerMove);
+            editor.addEventListener('pointerup', app.pointerUp);
+            editor.addEventListener('pointercancel', app.pointerUp);
+            editor.addEventListener('pointerleave', app.pointerLeave);
+            editor.addEventListener('contextmenu', evt => evt.preventDefault());   // right-click erases
+
+            document.addEventListener('keydown', app.keyDown);
+            // keep focus off buttons so space / arrow shortcuts keep working after a click
+            document.addEventListener('mousedown', evt => { if (evt.target.closest('button')) evt.preventDefault(); });
+            document.addEventListener('click', evt => {
+                const el = evt.target.closest('[data-action]');
+                if (el) app.doAction(el.dataset.action);
+            });
+            window.addEventListener('beforeunload', evt => {
+                if (app.dirty) { evt.preventDefault(); evt.returnValue = ''; }
+            });
+
+            $$('.toolbar-titlebar').forEach(el => el.addEventListener('click', () => {
+                el.closest('.toolbar').classList.toggle('hide');
+            }));
+
+            const pal = $('#palette');
+            pal.addEventListener('click', evt => {
+                const swatch = evt.target.closest('.swatch[data-color]');
+                if (swatch) app.selectColor(swatch.dataset.color);
+            });
+            pal.addEventListener('change', evt => {
+                if (evt.target.matches('input[type="color"]')) app.addColor(evt.target.value);
+            });
+
+            $('#brush-size').addEventListener('input', evt => app.changeBrushSize(evt.target.value));
+            $('#brush-range').addEventListener('input', evt => app.changeBrushSize(evt.target.value));
+            $('#rate').addEventListener('input', evt => { app.rate = Math.max(10, Number(evt.target.value) || 100); });
+
+            $('#file-open').addEventListener('change', evt => {
+                const file = evt.target.files[0];
+                evt.target.value = '';
+                if (!file) return;
+                if (app.dirty && !confirm('Discard your unsaved changes?')) return;
+                file.text().then(text => app.load(text, file.name));
+            });
+
+            app.changeBrushSize(1);
+            app.renderPalette();
+
+            fetch(CSS_URL, { cache: 'no-cache' })
+                .then(r => {
+                    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                    return r.text();
+                })
+                .then(css => app.load(css, CSS_URL))
+                .catch(err => app.setStatus(`Couldn't load ${CSS_URL} (${err.message}). Use Open.`));
+        }
+    };
+
     window.app = app;
     app.init();
 })();
 </script>
 </body>
-
 </html>
